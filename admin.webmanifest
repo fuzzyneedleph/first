@@ -1,0 +1,17 @@
+{
+  "id": "admin.html",
+  "name": "Fuzzy Needle Admin",
+  "short_name": "FN Admin",
+  "description": "Review signed Fuzzy Needle tattoo waivers.",
+  "start_url": "admin.html",
+  "scope": "admin.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F3E6EB",
+  "theme_color": "#F3E6EB",
+  "icons": [
+    { "src": "icons/admin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/admin-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
