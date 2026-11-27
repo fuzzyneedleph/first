@@ -114,6 +114,45 @@ grant select          on public.admins  to authenticated;        -- admin page c
 grant update (reviewed_at, reviewed_by) on public.waivers to authenticated;
 
 -- ---------------------------------------------------------------------------
+-- Waiver wording, edited from the admin page ("Edit form").
+-- One row (id = 1). Anyone can read it (the waiver page loads it); only admins can change it.
+-- If there's no row, the waiver uses the built-in statements in form-defaults.js.
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.form_config (
+  id          int primary key default 1 check (id = 1),
+  statements  jsonb not null
+              check (jsonb_typeof(statements) = 'array' and pg_column_size(statements) < 100000),
+  updated_at  timestamptz not null default now(),
+  updated_by  uuid references auth.users (id) on delete set null
+);
+
+alter table public.form_config enable row level security;
+
+drop policy if exists "anyone can read the form" on public.form_config;
+create policy "anyone can read the form"
+  on public.form_config for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "admins can add the form" on public.form_config;
+create policy "admins can add the form"
+  on public.form_config for insert
+  to authenticated
+  with check (public.is_admin());
+
+drop policy if exists "admins can edit the form" on public.form_config;
+create policy "admins can edit the form"
+  on public.form_config for update
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+revoke all on public.form_config from anon, authenticated;
+grant select on public.form_config to anon, authenticated;
+grant insert, update on public.form_config to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Live updates in the admin page (new waivers appear without refreshing)
 -- ---------------------------------------------------------------------------
 

@@ -178,6 +178,7 @@
 </div>
 
 <script src="config.js"></script>
+<script src="form-defaults.js"></script>
 <script src="waiver-pdf.js"></script>
 <script>
 (() => {
@@ -187,45 +188,33 @@
   const E = { name:'1044959906', dob:'115067655', phone:'1636048713', contact:'1454790056',
               email:'944695840', ig:'41472921', concerns:'1557270996', signature:'649198907' };
 
-  const S = (t, entry, answer, text, extra = {}) => ({ type:'agree', tag:t, entry, answer, text, ...extra });
-  const statements = [
-    S('Health check','1677888980','I agree','I am over 18 years old (or have parental/guardian consent).'),
-    S('Health check','122527771','I agree','I am not pregnant or nursing.'),
-    S('Health check','453711526','I agree','I do not have any skin conditions, allergies, or infections that may affect healing.'),
-    S('Health check','723034940','I agree','I confirm that I do not have any condition that may impact healing or pose a risk during the tattooing process.'),
-    S('Health check','1147406160','I agree','I am not under the influence of drugs or alcohol.'),
-    S('Health check','1822185018','I agree','I understand the risks of tattooing and have informed the artist of any relevant health conditions.'),
-    S('Consent','424032492','I Agree','I understand that getting a tattoo is a permanent decision.'),
-    S('Consent','1780043871','I Agree','I acknowledge that tattoo ink may fade over time and require touch-ups.'),
-    S('Consent','1598973539','I Agree','I understand the risks involved, including possible allergic reactions, infections, and scarring.'),
-    S('Consent','1121663184','I Agree','I confirm that I have reviewed and approved the tattoo design and placement.'),
-    S('Consent','657739107','I Agree','I agree to follow all aftercare instructions provided by the artist.'),
-    S('Consent','855794373','I Agree','I release Fuzzy Needle and its staff from any liability related to my tattoo.'),
-    S('Consent','593161036','I Agree','I understand that the artist will perform the tattoo to the best of their ability but cannot guarantee perfect results due to the nature of skin and healing.'),
-    S('Consent','1952077999','I Agree','I understand that certain tattoo pigments, particularly red ink and colors that contain red pigment (including but not limited to pink, orange, purple, and some browns), may cause allergic or hypersensitivity reactions.'),
-    S('Cat alert','1820306129','I Confirm','This tattoo studio is located in a private residence where cats live. Clients who have cat allergies, asthma, or sensitivities to pet dander should NOT book an appointment. By signing this form, I confirm that I do not have any allergy or medical condition related to cats or pet dander that could put me at risk.', {alert:true, btn:'No cat allergies here'}),
-    S('Rescheduling','1643252834','I acknowledge','Rescheduling requests must be made at least 5 days prior to the appointment and are subject to the artist’s availability.', {btn:'Got it'}),
-    S('Rescheduling','343721774','I acknowledge','Exceptions may be made only for unavoidable circumstances (e.g., typhoons, emergencies).', {btn:'Got it'}),
-    S('Rescheduling','1952714187','I acknowledge','Cancellations and downpayments are non-refundable.', {btn:'Got it'}),
-  ];
-  const HEALTH = statements.slice(0, 6), POLICY = statements.slice(6);
-  POLICY.forEach(s => s.required = true); // consent & policies must be agreed, no skipping
+  // Statements come from form-defaults.js, replaced by the admin-edited version from Supabase when it loads.
+  let statements = FUZZY_FORM.defaults().map(s => ({ ...s, type:'agree' }));
+  let steps = buildSteps();
 
-  const steps = [
-    { type:'welcome' },
-    { type:'text', key:'name', q:'What’s your full name?', ph:'Juan Dela Cruz', ac:'name' },
-    { type:'dob' },
-    { type:'text', key:'phone', q:'What’s your phone number?', ph:'09171234567', ac:'tel', inputmode:'tel', digits:11 },
-    { type:'contact' },
-    { type:'handle' },
-    { type:'intro', eyebrow:'Health check', q:`${HEALTH.length} quick health questions`, sub:'Tap agree if it’s true for you, or skip it if it isn’t. If you skip one, tell us more on the next screen or DM us before your appointment.' },
-    ...HEALTH,
-    { type:'notes' },
-    { type:'intro', eyebrow:'Consent & studio policies', q:`${POLICY.length} things to agree to before your tattoo`, sub:'Please read and agree to each one. Have a question about any of them? DM us before you sign.' },
-    ...POLICY,
-    { type:'sign' },
-    { type:'done' },
-  ];
+  function buildSteps() {
+    const HEALTH = statements.filter(s => s.section === 'health'), POLICY = statements.filter(s => s.section === 'policy');
+    POLICY.forEach(s => s.required = true); // consent & policies must be agreed, no skipping
+    return [
+      { type:'welcome' },
+      { type:'text', key:'name', q:'What’s your full name?', ph:'Juan Dela Cruz', ac:'name' },
+      { type:'dob' },
+      { type:'text', key:'phone', q:'What’s your phone number?', ph:'09171234567', ac:'tel', inputmode:'tel', digits:11 },
+      { type:'contact' },
+      { type:'handle' },
+      ...(HEALTH.length ? [
+        { type:'intro', eyebrow:'Health check', q:`${HEALTH.length} quick health question${HEALTH.length > 1 ? 's' : ''}`, sub:'Tap agree if it’s true for you, or skip it if it isn’t. If you skip one, tell us more on the next screen or DM us before your appointment.' },
+        ...HEALTH,
+      ] : []),
+      { type:'notes' },
+      ...(POLICY.length ? [
+        { type:'intro', eyebrow:'Consent & studio policies', q:`${POLICY.length} thing${POLICY.length > 1 ? 's' : ''} to agree to before your tattoo`, sub:'Please read and agree to each one. Have a question about any of them? DM us before you sign.' },
+        ...POLICY,
+      ] : []),
+      { type:'sign' },
+      { type:'done' },
+    ];
+  }
 
   // One icon set: 24px grid, 2px round strokes.
   const I = {
@@ -302,9 +291,9 @@
       const n = group.indexOf(s) + 1;
       h = `<span class="eyebrow">${esc(s.tag)}${group.length > 1 ? ` <span>${n} of ${group.length}</span>` : ''}</span>
         <div class="${s.alert ? 'callout' : ''}"><p class="statement">${esc(s.text)}</p></div>
-        <div class="actions"><button class="btn full agree-btn" data-agree>${esc(s.btn || s.answer[0] + s.answer.slice(1).toLowerCase())}</button></div>
+        <div class="actions"><button class="btn full agree-btn" data-agree>${esc(s.btn || (s.answer ? s.answer[0] + s.answer.slice(1).toLowerCase() : 'I agree'))}</button></div>
         ${s.required ? '' : '<button class="skip" data-skip>Skip this one</button>'}
-        ${s.entry in A.agreed ? `<p class="was">You ${A.agreed[s.entry] ? 'agreed' : 'skipped this'} earlier</p>` : ''}`;
+        ${s.id in A.agreed ? `<p class="was">You ${A.agreed[s.id] ? 'agreed' : 'skipped this'} earlier</p>` : ''}`;
     }
 
     if (s.type === 'notes') h = `<span class="eyebrow">Health check</span>
@@ -479,7 +468,7 @@
         w: Math.round(A.sig.w), h: Math.round(A.sig.h),
         strokes: A.sig.strokes.map(s => s.map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10])),
       },
-      agreements: statements.map(s => ({ tag: s.tag, text: s.text, agreed: !!A.agreed[s.entry] })),
+      agreements: statements.map(s => ({ tag: s.tag, text: s.text, agreed: !!A.agreed[s.id] })),
       user_agent: navigator.userAgent.slice(0, 500),
     };
   }
@@ -514,7 +503,8 @@
     p.append(`entry.${E.phone}`, A.phone);
     p.append(`entry.${E.contact}`, A.contact);
     if (A.contact === 'Email') p.append(`entry.${E.email}`, A.email); else p.append(`entry.${E.ig}`, A.ig);
-    statements.forEach(s => { if (A.agreed[s.entry]) p.append(`entry.${s.entry}`, s.answer); });
+    // Only statements that exist in the Google Form have an entry id; ones added in the admin editor are saved to Supabase only.
+    statements.forEach(s => { if (s.entry && A.agreed[s.id]) p.append(`entry.${s.entry}`, s.answer); });
     p.append(`entry.${E.concerns}`, A.notes);
     p.append(`entry.${E.signature}`, `${A.name} (signed by drawing)`); // the form field only holds text
     // Google Form pages: 0 = details, 1 = email section, 2 = instagram + agreements
@@ -553,7 +543,7 @@
     }
     if (t.hasAttribute('data-agree')) {
       if (t.disabled) return;
-      A.agreed[steps[i].entry] = true;
+      A.agreed[steps[i].id] = true;
       t.disabled = true;
       t.innerHTML = `${I.check}${t.textContent}`;
       t.classList.add('confirmed');
@@ -561,7 +551,7 @@
     }
     if (t.hasAttribute('data-pdf')) downloadPdf(t);
     if (t.hasAttribute('data-skip')) {
-      A.agreed[steps[i].entry] = false;
+      A.agreed[steps[i].id] = false;
       go(1);
     }
   });
@@ -589,7 +579,25 @@
   });
   document.getElementById('back').addEventListener('click', () => { if (!sending) go(-1); });
 
+  // Load the admin-edited statements. Only swap them in while the client is still on the welcome
+  // screen, so nobody's questions change mid-waiver. Whatever they see is what gets saved.
+  async function loadForm() {
+    if (!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY) return;
+    try {
+      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 8000);
+      const res = await fetch(`${CFG.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/form_config?id=eq.1&select=statements`, {
+        headers: { apikey: CFG.SUPABASE_ANON_KEY, Authorization: `Bearer ${CFG.SUPABASE_ANON_KEY}` }, signal: ctl.signal,
+      });
+      if (!res.ok) return;
+      const list = FUZZY_FORM.normalize((await res.json())[0]?.statements);
+      if (!list || i !== 0) return;
+      statements = list.map(s => ({ ...s, type:'agree' }));
+      steps = buildSteps();
+    } catch (err) { console.warn('Using built-in waiver statements:', err); }
+  }
+
   render(1);
+  loadForm();
 })();
 </script>
 </body>
