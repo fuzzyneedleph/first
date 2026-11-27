@@ -1,5 +1,5 @@
 // Builds a signed-waiver PDF in the browser. Shared by index.html (client copy) and admin.html.
-// Usage: await FuzzyPDF.download(waiver, logoSrc)
+// Usage: await FuzzyPDF.download(waiver, logoSrc)  or  await FuzzyPDF.blobUrl(waiver, logoSrc) to view it
 //   waiver: { id?, created_at, full_name, dob:'YYYY-MM-DD', phone, contact_method, email, instagram,
 //             concerns, agreements:[{tag,text,agreed}], signature, signature_strokes:{w,h,strokes} }
 //   logoSrc: data URL or same-origin image URL (optional; skipped if it can't be loaded)
@@ -167,5 +167,12 @@
     doc.save(fileName(w));
   }
 
-  window.FuzzyPDF = { build, download, fileName };
+  // Returns an object URL for the PDF; caller should URL.revokeObjectURL it when done.
+  async function blobUrl(w, logoSrc) {
+    const doc = await build(w, logoSrc);
+    doc.setProperties({ title: fileName(w).replace(/\.pdf$/, '') });
+    return URL.createObjectURL(doc.output('blob'));
+  }
+
+  window.FuzzyPDF = { build, download, blobUrl, fileName };
 })();

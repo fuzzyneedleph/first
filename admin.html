@@ -300,6 +300,7 @@
     check:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     x:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     download:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+    eye:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     print:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg>',
     trash:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
   };
@@ -532,6 +533,7 @@
         ${w.reviewed_at
           ? `<button class="btn small reviewed" data-review title="Click to undo">${I.check}Reviewed ${esc(relWhen(w.reviewed_at))}</button>`
           : `<button class="btn small" data-review>Mark reviewed</button>`}
+        <button class="btn ghost small" data-view>${I.eye}View PDF</button>
         <button class="btn ghost small" data-pdf>${I.download}PDF</button>
         <button class="btn ghost small" data-print>${I.print}Print</button>
         <button class="btn danger small" data-delete>${I.trash}Delete</button>
@@ -557,6 +559,22 @@
     const w = rows.find(r => r.id === selId); if (!w) return;
     if (e.target.closest('[data-close]')) { selId = null; renderList(); renderDetail(); return; }
     if (e.target.closest('[data-print]')) { window.print(); return; }
+    const vb = e.target.closest('[data-view]');
+    if (vb) {
+      if (vb.disabled) return;
+      // Open the tab now, while we still have the click, so pop-up blockers allow it.
+      const win = window.open('', '_blank');
+      if (!win) { toast('Allow pop-ups to view the PDF'); return; }
+      win.document.title = 'Preparing PDF…';
+      vb.disabled = true; vb.innerHTML = `${spinner}Preparing`;
+      try {
+        const url = await FuzzyPDF.blobUrl(w, 'logo-transparent.png');
+        win.location.href = url;
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } catch (err) { win.close(); console.error(err); toast(err.message || 'Couldn’t make the PDF'); }
+      vb.disabled = false; vb.innerHTML = `${I.eye}View PDF`;
+      return;
+    }
     const pb = e.target.closest('[data-pdf]');
     if (pb) {
       if (pb.disabled) return;
